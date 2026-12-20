@@ -164,9 +164,9 @@ Building
               \etc
               ...
     ```
-3. Download **CMake** Windows win64-x64 Zip file (not the installer)
+3. Download **CMake** legacy Windows win64-x64 Zip file (not the installer)
     - https://cmake.org/download/ 
-    - tested: [cmake-3.17.1-win64-x64.zip](https://github.com/Kitware/CMake/releases/download/v3.17.1/cmake-3.17.1-win64-x64.zip)
+    - tested: [cmake-3.31.12-windows-x86_64.zip](https://github.com/Kitware/CMake/releases/download/v3.31.12/cmake-3.31.12-windows-x86_64.zip)
 4. Extract **CMake** Zip file inside `C:\MinGW64\CMake` directory, keeping the structure:
     ```
     C:\mingw64\cmake\
@@ -176,8 +176,8 @@ Building
               \cmake\share
     ```
 5. Download **SDL2** Development Libraries for MinGW
-    - https://www.libsdl.org/download-2.0.php
-    - tested: [SDL2-devel-2.0.12-mingw.tar.gz](https://www.libsdl.org/release/SDL2-devel-2.0.12-mingw.tar.gz)
+    - https://github.com/libsdl-org/SDL/releases/tag/release-2.28.0
+    - tested: [SDL2-devel-2.28.0-mingw.zip](https://github.com/libsdl-org/SDL/releases/download/release-2.28.0/SDL2-devel-2.28.0-mingw.zip)
 6. Extract **SDL2** zip file `x86_64-w64-mingw32\lib\libSDL2.dll.a` to `c:\mingw64\x86_64-w64-mingw32\lib\`
 7. Extract **SDL2** zip directory `x86_64-w64-mingw32\include\SDL2` to `c:\mingw64\x86_64-w64-mingw32\include\SDL2`
     ```
@@ -190,9 +190,9 @@ Building
     
 8. Download **libusb-1.0** 7zip file
     - https://sourceforge.net/projects/libusb/files/libusb-1.0/
-    - tested: [libusb-1.0.23.7z](https://sourceforge.net/projects/libusb/files/libusb-1.0/libusb-1.0.23/libusb-1.0.23.7z/download)
-9. Extract **libusb-1.0** Zip `MinGW64\dll\libusb-1.0.dll.a` to `c:\mingw64\x86_64-w64-mingw32\lib\`
-10. Extract **libusb-1.0** Zip `include\libusb-1.0\libusb.h` to `c:\mingw64\x86_64-w64-mingw32\include\`
+    - tested: [libusb-1.0.30.7z](https://sourceforge.net/projects/libusb/files/libusb-1.0/libusb-1.0.30/libusb-1.0.30.7z/download)
+9. Extract **libusb-1.0** Zip `MinGW64\static\libusb-1.0.dll.a` to `c:\mingw64\x86_64-w64-mingw32\lib\`
+10. Extract **libusb-1.0** Zip `include\libusb.h` to `c:\mingw64\x86_64-w64-mingw32\include\`
 11. Extract this project source to any subdirectory below `c:\mingw64\`
 12. Enter subdirectory `c:\mingw64\[projectsourcedirectory]\build\mingw64`
 13. Run:
