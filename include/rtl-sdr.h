@@ -29,6 +29,13 @@ extern "C" {
 
 typedef struct rtlsdr_dev rtlsdr_dev_t;
 
+enum rtlsdr_ds_mode {
+	RTLSDR_DS_IQ = 0,	/* I/Q quadrature sampling of tuner output */
+	RTLSDR_DS_I,		/* 1: direct sampling on I branch: usually not connected */
+	RTLSDR_DS_Q,		/* 2: direct sampling on Q branch: HF on rtl-sdr v3 dongle */
+};
+
+
 RTLSDR_API uint32_t rtlsdr_get_device_count(void);
 
 RTLSDR_API const char* rtlsdr_get_device_name(uint32_t index);
@@ -302,6 +309,7 @@ RTLSDR_API int rtlsdr_set_agc_mode(rtlsdr_dev_t *dev, int on);
  * \param on 0 means disabled, 1 I-ADC input enabled, 2 Q-ADC input enabled
  * \return 0 on success
  */
+int _rtlsdr_set_direct_sampling(rtlsdr_dev_t *dev, int on);
 RTLSDR_API int rtlsdr_set_direct_sampling(rtlsdr_dev_t *dev, int on);
 
 /*!
@@ -399,6 +407,59 @@ RTLSDR_API int rtlsdr_set_bias_tee(rtlsdr_dev_t *dev, int on);
  */
 RTLSDR_API int rtlsdr_set_bias_tee_gpio(rtlsdr_dev_t *dev, int gpio, int on);
 
+RTLSDR_API int rtlsdr_check_dongle_model(void *dev, char *manufact_check, char *product_check);
+
+/*
+ * The following functions are API compatible with the librtlsdr fork
+ * (used e.g. by pyrtlsdr >= 0.3).
+ */
+
+/*!
+ * Enable or disable PLL sigma-delta dithering (R820T/R828D tuners only).
+ * Dithering is enabled by default. Disabling it gives exact, repeatable
+ * tuning, e.g. for several coherent receivers sharing one clock.
+ * If the device is tuned, the PLL is re-programmed immediately.
+ *
+ * \param dev the device handle given by rtlsdr_open()
+ * \param dither 1 to enable dithering (default), 0 to disable it
+ * \return 0 on success, 1 if the tuner has no dither control, < 0 on error
+ */
+RTLSDR_API int rtlsdr_set_dithering(rtlsdr_dev_t *dev, int dither);
+
+/*!
+ * Raw access to the RTL2832U GPIO pins 0..7.
+ *
+ * NOTE: the driver itself uses some GPIOs (e.g. GPIO 0 for the bias tee,
+ * and band/input switching on some dongles, re-applied on retune).
+ * If the bias tee is forced on via EEPROM, GPIO 0 cannot be driven low
+ * or released.
+ *
+ * All functions return 0 on success and < 0 on error.
+ */
+
+/*! Configure a GPIO pin as output. */
+RTLSDR_API int rtlsdr_set_gpio_output(rtlsdr_dev_t *dev, uint8_t gpio);
+
+/*! Configure a GPIO pin as input. */
+RTLSDR_API int rtlsdr_set_gpio_input(rtlsdr_dev_t *dev, uint8_t gpio);
+
+/*! Set the output level (0 or 1) of a GPIO pin. */
+RTLSDR_API int rtlsdr_set_gpio_bit(rtlsdr_dev_t *dev, uint8_t gpio, int val);
+
+/*! Read the input level of a GPIO pin into *val (0 or 1). */
+RTLSDR_API int rtlsdr_get_gpio_bit(rtlsdr_dev_t *dev, uint8_t gpio, int *val);
+
+/*! Set the output levels of all 8 GPIO pins (one bit per pin). */
+RTLSDR_API int rtlsdr_set_gpio_byte(rtlsdr_dev_t *dev, int val);
+
+/*! Read the input levels of all 8 GPIO pins into *val. */
+RTLSDR_API int rtlsdr_get_gpio_byte(rtlsdr_dev_t *dev, int *val);
+
+/*!
+ * Read the GPIO direction register into *status (bit set = input).
+ * The name is kept for compatibility with the librtlsdr fork.
+ */
+RTLSDR_API int rtlsdr_set_gpio_status(rtlsdr_dev_t *dev, int *status);
 
 #ifdef __cplusplus
 }

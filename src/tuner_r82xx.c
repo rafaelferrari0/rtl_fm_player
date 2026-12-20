@@ -25,7 +25,6 @@
 #include <stdio.h>
 #include <stdint.h>
 #include <string.h>
-#include <stdbool.h>
 
 #include "rtlsdr_i2c.h"
 #include "tuner_r82xx.h"
@@ -44,7 +43,7 @@
 
 /* Those initial values start from REG_SHADOW_START */
 static const uint8_t r82xx_init_array[NUM_REGS] = {
-	0x83, 0x32, 0x75,			/* 05 to 07 */
+	0x83, 0x30, 0x75,			/* 05 to 07 */
 	0xc0, 0x40, 0xd6, 0x6c,			/* 08 to 0b */
 	0xf5, 0x63, 0x75, 0x68,			/* 0c to 0f */
 	0x6c, 0x83, 0x80, 0x00,			/* 10 to 13 */
@@ -244,7 +243,6 @@ static void shadow_store(struct r82xx_priv *priv, uint8_t reg, const uint8_t *va
 
 	if (r < 0) {
 		len += r;
-		val -= r;
 		r = 0;
 	}
 	if (len <= 0)
@@ -255,28 +253,10 @@ static void shadow_store(struct r82xx_priv *priv, uint8_t reg, const uint8_t *va
 	memcpy(&priv->regs[r], val, len);
 }
 
-static bool shadow_equal(struct r82xx_priv *priv, uint8_t reg, const uint8_t *val,
-			 int len)
-{
-	int r = reg - REG_SHADOW_START;
-
-	if (r < 0 || len < 0 || len > NUM_REGS - r)
-		return false;
-
-	if (memcmp(&priv->regs[r], val, len) == 0)
-		return true;
-
-	return false;
-}
-
 static int r82xx_write(struct r82xx_priv *priv, uint8_t reg, const uint8_t *val,
 		       unsigned int len)
 {
 	int rc, size, pos = 0;
-
-	/* Avoid setting registers unnecessarily since it's slow */
-	if (shadow_equal(priv, reg, val, len))
-		return 0;
 
 	/* Store the shadow registers */
 	shadow_store(priv, reg, val, len);
@@ -444,21 +424,17 @@ static int r82xx_set_mux(struct r82xx_priv *priv, uint32_t freq)
 	return rc;
 }
 
-static inline uint8_t mask_reg8(uint8_t reg, uint8_t val, uint8_t mask)
-{
-	return (reg & ~mask) | (val & mask);
-}
-
 static int r82xx_set_pll(struct r82xx_priv *priv, uint32_t freq)
 {
 	int rc, i;
 	unsigned sleep_time = 10000;
 	uint64_t vco_freq;
-	uint64_t vco_div;
-	uint32_t vco_min = 1770000; /* kHz */
-	uint32_t vco_max = vco_min * 2; /* kHz */
-	uint32_t freq_khz, pll_ref;
-	uint32_t sdm = 0;
+	uint32_t vco_fra;	/* VCO contribution by SDM (kHz) */
+	uint32_t vco_min = 1770000;
+	uint32_t vco_max = vco_min * 2;
+	uint32_t freq_khz, pll_ref, pll_ref_khz;
+	uint16_t n_sdm = 2;
+	uint16_t sdm = 0;
 	uint8_t mix_div = 2;
 	uint8_t div_buf = 0;
 	uint8_t div_num = 0;
@@ -466,24 +442,30 @@ static int r82xx_set_pll(struct r82xx_priv *priv, uint32_t freq)
 	uint8_t refdiv2 = 0;
 	uint8_t ni, si, nint, vco_fine_tune, val;
 	uint8_t data[5];
-	uint8_t regs[7];
+	/* R18 (0x12) bit 4: 1 = PLL sigma-delta dithering disabled */
+	uint8_t dither_bit = priv->disable_dither ? 0x10 : 0x00;
 
 	/* Frequency in kHz */
 	freq_khz = (freq + 500) / 1000;
 	pll_ref = priv->cfg->xtal;
+	pll_ref_khz = (priv->cfg->xtal + 500) / 1000;
+
+	rc = r82xx_write_reg_mask(priv, 0x10, refdiv2, 0x10);
+	if (rc < 0)
+		return rc;
 
 	/* set pll autotune = 128kHz */
 	rc = r82xx_write_reg_mask(priv, 0x1a, 0x00, 0x0c);
 	if (rc < 0)
 		return rc;
 
-	/* regs 0x10 to 0x16 */
-	memcpy(regs, &priv->regs[0x10 - REG_SHADOW_START], 7);
-
-	regs[0] = mask_reg8(regs[0], refdiv2, 0x10);
-
 	/* set VCO current = 100 */
-	regs[2] = mask_reg8(regs[2], 0x80, 0xe0);
+	/* rc = r82xx_write_reg_mask(priv, 0x12, 0x80, 0xe0); */
+
+	/* RTL-SDR Blog Modification: Set VCO current to MAX */
+	rc = r82xx_write_reg_mask(priv, 0x12, 0x06 | dither_bit, 0xff);
+	if (rc < 0)
+		return rc;
 
 	/* Calculate divider */
 	while (mix_div <= 64) {
@@ -503,7 +485,7 @@ static int r82xx_set_pll(struct r82xx_priv *priv, uint32_t freq)
 	if (rc < 0)
 		return rc;
 
-	if (priv->cfg->rafael_chip == CHIP_R828D)
+	if (priv->cfg->rafael_chip == CHIP_R828D || rtlsdr_check_dongle_model(priv->rtl_dev, "RTLSDRBlog", "Blog V4L"))
 		vco_power_ref = 1;
 
 	vco_fine_tune = (data[4] & 0x30) >> 4;
@@ -513,27 +495,13 @@ static int r82xx_set_pll(struct r82xx_priv *priv, uint32_t freq)
 	else if (vco_fine_tune < vco_power_ref)
 		div_num = div_num + 1;
 
-	regs[0] = mask_reg8(regs[0], div_num << 5, 0xe0);
+	rc = r82xx_write_reg_mask(priv, 0x10, div_num << 5, 0xe0);
+	if (rc < 0)
+		return rc;
 
 	vco_freq = (uint64_t)freq * (uint64_t)mix_div;
-
-	/* We want to approximate:
-	 *  vco_freq / (2 * pll_ref)
-	 *
-	 * in the form:
-	 *  nint + sdm/65536
-	 *
-	 * where nint,sdm are integers and 0 < nint, 0 <= sdm < 65536
-	 *
-	 * Scaling to fixed point and rounding:
-	 *
-	 *  vco_div = 65536*(nint + sdm/65536) = int( 0.5 + 65536 * vco_freq / (2 * pll_ref) )
-	 *  vco_div = 65536*nint + sdm         = int( (pll_ref + 65536 * vco_freq) / (2 * pll_ref) )
-	 */
-
-	vco_div = (pll_ref + 65536 * vco_freq) / (2 * pll_ref);
-	nint = (uint32_t) (vco_div / 65536);
-	sdm = (uint32_t) (vco_div % 65536);
+	nint = vco_freq / (2 * pll_ref);
+	vco_fra = (vco_freq - 2 * pll_ref * nint) / 1000;
 
 	if (nint > ((128 / vco_power_ref) - 1)) {
 		fprintf(stderr, "[R82XX] No valid PLL values for %u Hz!\n", freq);
@@ -543,20 +511,36 @@ static int r82xx_set_pll(struct r82xx_priv *priv, uint32_t freq)
 	ni = (nint - 13) / 4;
 	si = nint - 4 * ni - 13;
 
-	regs[4] = ni + (si << 6);
+	rc = r82xx_write_reg(priv, 0x14, ni + (si << 6));
+	if (rc < 0)
+		return rc;
 
 	/* pw_sdm */
-	if (sdm == 0)
+	if (!vco_fra)
 		val = 0x08;
 	else
 		val = 0x00;
 
-	regs[2] = mask_reg8(regs[2], val, 0x08);
+	/* pw_sdm (bit 3) and dither (bit 4) */
+	rc = r82xx_write_reg_mask(priv, 0x12, val | dither_bit, 0x18);
+	if (rc < 0)
+		return rc;
 
-	regs[5] = sdm & 0xff;
-	regs[6] = sdm >> 8;
+	/* sdm calculator */
+	while (vco_fra > 1) {
+		if (vco_fra > (2 * pll_ref_khz / n_sdm)) {
+			sdm = sdm + 32768 / (n_sdm / 2);
+			vco_fra = vco_fra - 2 * pll_ref_khz / n_sdm;
+			if (n_sdm >= 0x8000)
+				break;
+		}
+		n_sdm <<= 1;
+	}
 
-	rc = r82xx_write(priv, 0x10, regs, 7);
+	rc = r82xx_write_reg(priv, 0x16, sdm >> 8);
+	if (rc < 0)
+		return rc;
+	rc = r82xx_write_reg(priv, 0x15, sdm & 0xff);
 	if (rc < 0)
 		return rc;
 
@@ -572,7 +556,10 @@ static int r82xx_set_pll(struct r82xx_priv *priv, uint32_t freq)
 
 		if (!i) {
 			/* Didn't lock. Increase VCO current */
-			rc = r82xx_write_reg_mask(priv, 0x12, 0x60, 0xe0);
+			/* rc = r82xx_write_reg_mask(priv, 0x12, 0x60, 0xe0); */
+			/* RTL-SDR Blog Hack: Set max current
+			 * (full register write: keep the dither setting) */
+			rc = r82xx_write_reg_mask(priv, 0x12, 0x06 | dither_bit, 0xff);
 			if (rc < 0)
 				return rc;
 		}
@@ -695,6 +682,10 @@ static int r82xx_sysfreq_sel(struct r82xx_priv *priv, uint32_t freq,
 	rc = r82xx_write_reg_mask(priv, 0x11, cp_cur, 0x38);
 	if (rc < 0)
 		return rc;
+
+	/* RTL-SDR Blog Hack. Improve L-band performance by setting PLL drop out to 2.0v */
+        div_buf_cur = 0xa0;
+
 	rc = r82xx_write_reg_mask(priv, 0x17, div_buf_cur, 0x30);
 	if (rc < 0)
 		return rc;
@@ -805,12 +796,12 @@ static int r82xx_set_tv_standard(struct r82xx_priv *priv,
 	/* BW < 6 MHz */
 	if_khz = 3570;
 	filt_cal_lo = 56000;	/* 52000->56000 */
-	filt_gain = 0x10;	/* +3db, 6mhz on */
+	filt_gain = 0x30;	/* +3db, 6mhz on */
 	img_r = 0x00;		/* image negative */
 	filt_q = 0x10;		/* r10[4]:low q(1'b1) */
 	hp_cor = 0x6b;		/* 1.7m disable, +2cap, 1.0mhz */
 	ext_enable = 0x60;	/* r30[6]=1 ext enable; r30[5]:1 ext at lna max-1 */
-	loop_through = 0x01;	/* r5[7], lt off */
+	loop_through = 0x80;	/* r5[7], lt off */
 	lt_att = 0x00;		/* r31[7], lt att enable */
 	flt_ext_widest = 0x00;	/* r15[7]: flt_ext_wide off */
 	polyfil_cur = 0x60;	/* r25[6:5]:min */
@@ -999,8 +990,7 @@ int r82xx_set_gain(struct r82xx_priv *priv, int set_manual_gain, int gain)
 		if (rc < 0)
 			return rc;
 
-		/* set fixed VGA gain for now (16.3 dB) */
-		rc = r82xx_write_reg_mask(priv, 0x0c, 0x08, 0x9f);
+		rc = r82xx_set_vga_gain(priv);
 		if (rc < 0)
 			return rc;
 
@@ -1038,11 +1028,34 @@ int r82xx_set_gain(struct r82xx_priv *priv, int set_manual_gain, int gain)
 
 		/* set fixed VGA gain for now (26.5 dB) */
 		rc = r82xx_write_reg_mask(priv, 0x0c, 0x0b, 0x9f);
+
 		if (rc < 0)
 			return rc;
 	}
 
 	return 0;
+}
+
+int r82xx_set_vga_gain(struct r82xx_priv *priv) {
+
+	int rc;
+
+	/* set fixed VGA gain based on frequency */
+	/* Disable for now. While it improves performance in some applications
+	   it appears to severely degrade performance in others */
+	/*if (priv->rf_freq > MHZ(1350)) {
+		rc = r82xx_write_reg_mask(priv, 0x0c, 0x0f, 0x9f); // Max 40.5 dB
+	}
+	else if (priv->rf_freq > MHZ(1000)) {
+		rc = r82xx_write_reg_mask(priv, 0x0c, 0x0b, 0x9f);
+	}
+	else {
+		rc = r82xx_write_reg_mask(priv, 0x0c, 0x08, 0x9f); // 16.3 dB
+	}*/
+
+	rc = r82xx_write_reg_mask(priv, 0x0c, 0x08, 0x9f); // 16.3 dB
+
+	return rc;
 }
 
 /* Bandwidth contribution by low-pass filter. */
@@ -1118,6 +1131,25 @@ int r82xx_set_bandwidth(struct r82xx_priv *priv, int bw, uint32_t rate)
 
 	return priv->int_freq;
 }
+
+int r82xx_toggle_test(struct r82xx_priv *priv, int toggle)
+{
+	int rc;
+
+	if (toggle)
+	{
+		fprintf(stderr, "TOGGLE ON \n");
+		rc = r82xx_write_reg_mask(priv, 0x17, 0x08, 0x08); /* open_d notch on */
+	}
+	else
+	{
+		fprintf(stderr, "TOGGLE OFF \n");
+		rc = r82xx_write_reg_mask(priv, 0x17, 0x00, 0x08); /* open_d notch off */
+	}
+
+	return rc;
+}
+
 #undef FILT_HP_BW1
 #undef FILT_HP_BW2
 
@@ -1125,6 +1157,7 @@ int r82xx_set_freq(struct r82xx_priv *priv, uint32_t freq)
 {
 	int rc = -1;
 	int is_rtlsdr_blog_v4;
+	int is_rtlsdr_blog_v4l;
 	uint32_t upconvert_freq;
 	uint32_t lo_freq;
 	uint8_t air_cable1_in;
@@ -1135,14 +1168,21 @@ int r82xx_set_freq(struct r82xx_priv *priv, uint32_t freq)
 	uint8_t air_in;
 
 	is_rtlsdr_blog_v4 = rtlsdr_check_dongle_model(priv->rtl_dev, "RTLSDRBlog", "Blog V4");
+	is_rtlsdr_blog_v4l = rtlsdr_check_dongle_model(priv->rtl_dev, "RTLSDRBlog", "Blog V4L");
 
 	/* if it's an RTL-SDR Blog V4, automatically upconvert by 28.8 MHz if we tune to HF
 	 * so that we don't need to manually set any upconvert offset in the SDR software */
-	upconvert_freq = is_rtlsdr_blog_v4 ? ((freq < MHZ(28.8)) ? (freq + MHZ(28.8)) : freq) : freq;
+	upconvert_freq = (is_rtlsdr_blog_v4 || is_rtlsdr_blog_v4l) ? ((freq < MHZ(28.8)) ? (freq + MHZ(28.8)) : freq) : freq;
+    
+	//priv->rf_freq = upconvert_freq;
 
 	lo_freq = upconvert_freq + priv->int_freq;
 
 	rc = r82xx_set_mux(priv, lo_freq);
+	if (rc < 0)
+		goto err;
+
+	rc = r82xx_set_vga_gain(priv);
 	if (rc < 0)
 		goto err;
 
@@ -1165,6 +1205,19 @@ int r82xx_set_freq(struct r82xx_priv *priv, uint32_t freq)
 		 */
 		band = (freq <= MHZ(28.8)) ? HF : ((freq > MHZ(28.8) && freq < MHZ(250)) ? VHF : UHF);
 
+		/* bypass tracking filter for HF to reduce insertion loss,
+		 * the upconverter path doesn't benefit from it.
+		 * Must be outside band-change guard since r82xx_set_mux
+		 * re-applies the tracking filter on every frequency change. */
+		if (band == HF) {
+			rc = r82xx_write_reg_mask(priv, 0x1a, 0x40, 0xc3);
+			if (rc < 0)
+				goto err;
+			rc = r82xx_write_reg(priv, 0x1b, 0x00);
+			if (rc < 0)
+				goto err;
+		}
+
 		/* switch between tuner inputs on the RTL-SDR Blog V4 */
 		if (band != priv->input) {
 			priv->input = band;
@@ -1184,6 +1237,52 @@ int r82xx_set_freq(struct r82xx_priv *priv, uint32_t freq)
 
 			/* activate cable 1 (VHF input) */
 			cable_1_in = (band == VHF) ? 0x40 : 0x00;
+			rc = r82xx_write_reg_mask(priv, 0x05, cable_1_in, 0x40);
+
+			if (rc < 0)
+				goto err;
+
+			/* activate air_in (UHF input) */
+			air_in = (band == UHF) ? 0x00 : 0x20;
+			rc = r82xx_write_reg_mask(priv, 0x05, air_in, 0x20);
+
+			if (rc < 0)
+				goto err;
+		}
+	}
+	else if (is_rtlsdr_blog_v4l)
+	{
+		/* select tuner band based on frequency and only switch if there is a band change
+		 *(to avoid excessive register writes when tuning rapidly)
+		 */
+		band = (freq <= MHZ(28.8)) ? HF : UHF;
+
+		/* bypass tracking filter for HF to reduce insertion loss,
+		 * the upconverter path doesn't benefit from it.
+		 * Must be outside band-change guard since r82xx_set_mux
+		 * re-applies the tracking filter on every frequency change. */
+		if (band == HF) {
+			rc = r82xx_write_reg_mask(priv, 0x1a, 0x40, 0xc3);
+			if (rc < 0)
+				goto err;
+			rc = r82xx_write_reg(priv, 0x1b, 0x00);
+			if (rc < 0)
+				goto err;
+		}
+
+		/* switch between tuner inputs on the RTL-SDR Blog V4L */
+		if (band != priv->input) {
+			priv->input = band;
+
+			cable_1_in = (band == HF) ? 0x40 : 0x00;
+
+			/* Control upconverter GPIO switch on newer batches */
+			rc = rtlsdr_set_bias_tee_gpio(priv->rtl_dev, 5, !cable_1_in);
+
+			if (rc < 0)
+				goto err;
+
+			/* activate cable 1 (HF input) */
 			rc = r82xx_write_reg_mask(priv, 0x05, cable_1_in, 0x40);
 
 			if (rc < 0)
@@ -1331,6 +1430,13 @@ static int r82xx_xtal_check(struct r82xx_priv *priv)
 	return r82xx_xtal_capacitor[i][1];
 }
 
+/* Takes effect on the next PLL programming (i.e. next r82xx_set_freq()). */
+int r82xx_set_dither(struct r82xx_priv *priv, int dither)
+{
+	priv->disable_dither = !dither;
+	return 0;
+}
+
 int r82xx_init(struct r82xx_priv *priv)
 {
 	int rc;
@@ -1339,7 +1445,6 @@ int r82xx_init(struct r82xx_priv *priv)
 	priv->xtal_cap_sel = XTAL_HIGH_CAP_0P;
 
 	/* Initialize registers */
-	memset(priv->regs, 0, NUM_REGS);
 	rc = r82xx_write(priv, 0x05,
 			 r82xx_init_array, sizeof(r82xx_init_array));
 
