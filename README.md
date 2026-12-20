@@ -165,8 +165,8 @@ Building
               ...
     ```
 3. Download **CMake** legacy Windows win64-x64 Zip file (not the installer)
-    - https://cmake.org/download/ 
-    - tested: [cmake-3.31.12-windows-x86_64.zip](https://github.com/Kitware/CMake/releases/download/v3.31.12/cmake-3.31.12-windows-x86_64.zip)
+    - https://cmake.org/files/v3.27/
+    - tested: [cmake-3.27.9-windows-x86_64.zip](https://cmake.org/files/v3.27/cmake-3.27.9-windows-x86_64.zip)
 4. Extract **CMake** Zip file inside `C:\MinGW64\CMake` directory, keeping the structure:
     ```
     C:\mingw64\cmake\
