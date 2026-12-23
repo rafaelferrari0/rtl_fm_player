@@ -81,12 +81,16 @@ static SDL_AudioDeviceID _audio_device;
 
 int _audio_muted;
 
+// for compilers C23 and down
+#if !defined(__cplusplus) && (!defined(__STDC_VERSION__) || __STDC_VERSION__ < 202311L)
 typedef enum
 {
     false = 0,
     true
 }bool;
-
+#else
+#include <stdbool.h>
+#endif
 
 
 bool _isStartStream;
