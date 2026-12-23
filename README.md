@@ -75,7 +75,7 @@ apt-get install libusb-1.0 libsdl2-2.0
 
 #### Windows XP:
 
-    1. Download version **zadig_xp-2.2.exe** from https://zadig.akeo.ie/downloads/
+    1. Download version zadig_xp-2.2.exe from https://zadig.akeo.ie/downloads/
     2. Plug in the RTL-SDR USB. Windows XP does not have drivers for it, just proceed "New Hardware Wizard" window to the end.
     3. Run Zadig.
     4. Go to Options -> List all devices and make sure it is checked.
@@ -139,7 +139,7 @@ Building from source code
 
 > [!NOTE]
 > Tested on Debian 10 "buster", Debian 12 "bookworm" and Kubuntu 26.04
-> Follow installation of binary files above before compiling
+> Follow installation of binary files above before compiling.
 > Compile as normal user, not root.
 
 
@@ -157,8 +157,8 @@ Building from source code
 ### Compiling RTL FM Player sources using MinGW64 on Windows: **(target 64 bit)**
 
 > [!NOTE]
-> Target is 64bit, compiler is 64bit
-> Follow installation of binary files above before compiling
+> Target is 64bit, compiler is 64bit.
+> Follow installation of binary files above before compiling.
 
 `MinGW64 manual installation. You can install to any directory name without spaces in root drive, (eg: C:\MinGW64-RTL, D:\MinGWTemp). In this example we install to C:\MinGW64`
 
@@ -214,8 +214,8 @@ Building from source code
 ### Compiling RTL FM Player sources using MinGW32 on Windows: **(target 32 bit)**
 
 > [!NOTE]
-> Target is 32bit, compiler is 32bit
-> Follow installation of binary files above before compiling
+> Target is 32bit, compiler is 32bit.
+> Follow installation of binary files above before compiling.
 
 `MinGW32 manual installation. You can install to any directory name without spaces in root drive, (eg: C:\MinGW32-RTL, D:\MinGWTemp). In this example we install to C:\MinGW32`
 
