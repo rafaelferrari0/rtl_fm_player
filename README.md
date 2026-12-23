@@ -82,6 +82,7 @@ apt-get install libusb-1.0 libsdl2-2.0
     5. In the drop down box choose Bulk-In, Interface (Interface 0). This may also sometimes show up as something prefixed with “RTL28328U”. That choice is also valid.
     6. Make sure that WinUSB is selected as the target driver and click on Replace Driver.
 
+- https://github.com/pbatard/libwdi/releases/download/v1.2.5/zadig_xp-2.2.exe
 - Download a compiled **RTL FM Player** here: [ >> Releases << ](https://github.com/rafaelferrari0/rtl_fm_player/releases) (Win32 versions)
 
 
