@@ -25,8 +25,8 @@ Or you can buy from Ebay, Aliexpress searching for "RTL SDR BLOG".
 You need to install a new driver to use this dongle.
 
 
-Installation
-------------
+Installation of binary files
+-----------------------------
 
 ### Linux:
 
@@ -131,30 +131,36 @@ Latency increase as SDL2 audio queue becomes larger.
 Buffer cleared when changing stations or Timeshifting.
 
 
-Building
--------
+Building from source code
+--------------------------
 
 
 ### Compiling RTL FM Player sources on Linux:
 
 > [!NOTE]
-> Tested on Debian 10 "buster" and Debian 12 "bookworm"
+> Tested on Debian 10 "buster", Debian 12 "bookworm" and Kubuntu 26.04
+> Follow installation of binary files above before compiling
+> Compile as normal user, not root.
 
 
 1. sudo `apt-get install cmake`
-2. sudo `apt-get install libusb-1.0-0-dev`
-3. sudo `apt-get install libsdl2-dev`
-4. Extract this project source to any directory
-5. Enter subdirectory `[projectsourcedirectory]\build\linux`
-6. Run:
+2. sudo `apt-get install gcc`
+3. sudo `apt-get install libusb-1.0-0-dev`
+4. sudo `apt-get install libsdl2-dev`
+5. Extract this project source to any directory
+6. Enter subdirectory `[projectsourcedirectory]\build\linux`
+7. Run:
     - `./1st-cmake.sh`
     - `./2nd-make.sh`
 
 
 ### Compiling RTL FM Player sources using MinGW64 on Windows: **(target 64 bit)**
-`MinGW64 manual installation. You can install to any directory name without spaces in root drive, (eg: C:\MinGW64-RTL, D:\MinGWTemp). In this example we install to C:\MinGW64`
+
 > [!NOTE]
-> Target is 64bit, compiler is 64bit.
+> Target is 64bit, compiler is 64bit
+> Follow installation of binary files above before compiling
+
+`MinGW64 manual installation. You can install to any directory name without spaces in root drive, (eg: C:\MinGW64-RTL, D:\MinGWTemp). In this example we install to C:\MinGW64`
 
 1. Download latest **mingw-w64** toolchain targeting architecture **x86_64**, **win32** threads, **seh** exception
     - https://sourceforge.net/projects/mingw-w64/files/
@@ -206,9 +212,12 @@ Building
 
 
 ### Compiling RTL FM Player sources using MinGW32 on Windows: **(target 32 bit)**
-`MinGW32 manual installation. You can install to any directory name without spaces in root drive, (eg: C:\MinGW32-RTL, D:\MinGWTemp). In this example we install to C:\MinGW32`
+
 > [!NOTE]
-> Target is 32bit, compiler is 32bit.
+> Target is 32bit, compiler is 32bit
+> Follow installation of binary files above before compiling
+
+`MinGW32 manual installation. You can install to any directory name without spaces in root drive, (eg: C:\MinGW32-RTL, D:\MinGWTemp). In this example we install to C:\MinGW32`
 
 1. Download latest **mingw-w64** toolchain targeting architecture **i686**, **win32** threads, **dwarf** exception
     - https://sourceforge.net/projects/mingw-w64/files/
