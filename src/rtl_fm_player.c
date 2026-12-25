@@ -1328,12 +1328,13 @@ FILE * InitWaveOut(char * newfile, int mode)
 
 }
 
-// INI file cross platform functions proposed by Gemni
+// INI file cross-platform functions proposed by Gemni
 
-static char* trim(char* str) {
+static char* trimstr(char* str) {
+   char* end;
     while (isspace((unsigned char)*str)) str++;
     if (*str == 0) return str;
-    char* end = str + strlen(str) - 1;
+    end = str + strlen(str) - 1;
     while (end > str && isspace((unsigned char)*end)) end--;
     end[1] = '\0';
     return str;
@@ -1341,45 +1342,47 @@ static char* trim(char* str) {
 
 void ini_read_string(const char* filename, const char* section, const char* key,
                      const char* default_val, char* out_val, size_t max_len) {
+  FILE* fp;
+  unsigned char bom[3];
+  char line[512];
+  char* s;
+  char current_section[128] = "";
     strncpy(out_val, default_val, max_len - 1);
     out_val[max_len - 1] = '\0';
 
-    FILE* fp = fopen(filename, "r");
+    fp = fopen(filename, "r");
     if (!fp) {
 //        perror("INI open error"); // Helps verify path issues
         return;
     }
 
     // Skip UTF-8 BOM if saved by Windows Notepad
-    unsigned char bom[3] = {0};
+    bom[0] = 0;
     if (fread(bom, 1, 3, fp) != 3 || bom[0] != 0xEF || bom[1] != 0xBB || bom[2] != 0xBF) {
         rewind(fp);
     }
-
-    char line[512];
-    char current_section[128] = "";
 
     while (fgets(line, sizeof(line), fp)) {
         // Strip inline comments starting with ';' or '#'
         char* comment = strpbrk(line, ";#");
         if (comment) *comment = '\0';
 
-        char* s = trim(line);
+        s = trimstr(line);
         if (*s == '\0') continue;
 
         if (*s == '[') {
             char* end = strchr(s, ']');
             if (end) {
                 *end = '\0';
-                strncpy(current_section, trim(s + 1), sizeof(current_section) - 1);
+                strncpy(current_section, trimstr(s + 1), sizeof(current_section) - 1);
                 current_section[sizeof(current_section) - 1] = '\0';
             }
         } else if (strcasecmp(current_section, section) == 0) {
             char* eq = strchr(s, '=');
             if (eq) {
                 *eq = '\0';
-                if (strcasecmp(trim(s), key) == 0) {
-                    strncpy(out_val, trim(eq + 1), max_len - 1);
+                if (strcasecmp(trimstr(s), key) == 0) {
+                    strncpy(out_val, trimstr(eq + 1), max_len - 1);
                     out_val[max_len - 1] = '\0';
                     break;
                 }
@@ -1389,21 +1392,21 @@ void ini_read_string(const char* filename, const char* section, const char* key,
     fclose(fp);
 }
 
-// 2. Read an integer
+// Read an integer
 int ini_read_int(const char* filename, const char* section, const char* key, int default_val) {
     char buf[64];
     ini_read_string(filename, section, key, "", buf, sizeof(buf));
     return (buf[0] != '\0') ? atoi(buf) : default_val;
 }
 
-// 3. Read a float/double
+// Read a float/double
 double ini_read_float(const char* filename, const char* section, const char* key, double default_val) {
     char buf[64];
     ini_read_string(filename, section, key, "", buf, sizeof(buf));
     return (buf[0] != '\0') ? atof(buf) : default_val;
 }
 
-// 4. Read a boolean (supports true/false, 1/0, yes/no)
+// Read a boolean (supports true/false, 1/0, yes/no)
 int ini_read_bool(const char* filename, const char* section, const char* key, int default_val) {
     char buf[32];
     ini_read_string(filename, section, key, "", buf, sizeof(buf));
@@ -1419,27 +1422,30 @@ int ini_read_bool(const char* filename, const char* section, const char* key, in
 // Updates an existing key or appends a new section/key cleanly
 int ini_write_string(const char* filename, const char* target_section, const char* target_key, const char* new_value) {
     char temp_filename[260];
+    FILE* in;
+    FILE* out;
+    char line[512];
+    char* s;
+    char current_section[128] = "";
+    char line_copy[512];
+    int in_target_section = 0;
+    int section_found = 0;
+    int key_updated = 0;
+
     snprintf(temp_filename, sizeof(temp_filename), "%s.tmp", filename);
 
-    FILE* in = fopen(filename, "r");
-    FILE* out = fopen(temp_filename, "w");
+    in = fopen(filename, "r");
+    out = fopen(temp_filename, "w");
     if (!out) {
         if (in) fclose(in);
         return 0;
     }
 
-    char line[512];
-    char line_copy[512];
-    char current_section[128] = "";
-    int in_target_section = 0;
-    int section_found = 0;
-    int key_updated = 0;
-
     if (in) {
         while (fgets(line, sizeof(line), in)) {
             strncpy(line_copy, line, sizeof(line_copy) - 1);
             line_copy[sizeof(line_copy) - 1] = '\0';
-            char* s = trim(line_copy);
+            s = trimstr(line_copy);
 
             // Check if line is a [section] header
             if (*s == '[') {
@@ -1452,7 +1458,7 @@ int ini_write_string(const char* filename, const char* target_section, const cha
                     }
 
                     *end = '\0';
-                    strncpy(current_section, trim(s + 1), sizeof(current_section) - 1);
+                    strncpy(current_section, trimstr(s + 1), sizeof(current_section) - 1);
                     in_target_section = (strcmp(current_section, target_section) == 0);
                     if (in_target_section) section_found = 1;
                 }
@@ -1465,7 +1471,7 @@ int ini_write_string(const char* filename, const char* target_section, const cha
                 char* eq = strchr(s, '=');
                 if (eq) {
                     *eq = '\0';
-                    if (strcmp(trim(s), target_key) == 0) {
+                    if (strcmp(trimstr(s), target_key) == 0) {
                         fprintf(out, "%s = %s\n", target_key, new_value);
                         key_updated = 1;
                         continue; // Skip writing the old line
@@ -1520,6 +1526,7 @@ int main(int argc, char **argv)
   char infostr[255];
   char fileUniqueStr[255];
   char *filenameExt;
+  char lastfreq[9];
 
   SDL_AudioSpec audioFormatDesired;
   SDL_AudioSpec audioFormatObtained;
@@ -1540,7 +1547,7 @@ int main(int argc, char **argv)
   opt = nice(-5);
 #endif
 
-  printf("RTL FM Player Version %s (c) RafaelBF 2026.\n", VERSION);
+  printf("RTL FM Player Version %s (c) Rafael Ferrari 2026.\n", VERSION);
 
   if (SDL_Init(SDL_INIT_AUDIO) < 0) {
     fprintf(stderr, "Couldn't initialize SDL: %s\n", SDL_GetError());
@@ -1823,7 +1830,7 @@ int main(int argc, char **argv)
   }
 
 
-  char lastfreq[9];
+ // read ini file for last tuned frequency
   ini_read_string("rtl_fm_player.ini", "general", "lastfreq", "108.0", lastfreq, sizeof(lastfreq));
 
   newfrequency = atof(lastfreq);
@@ -1831,6 +1838,7 @@ int main(int argc, char **argv)
   controller.freqs[controller.freq_len-1] = (uint32_t)newfrequency;
   sanity_checks();
   optimal_settings(controller.freqs[controller.freq_len-1], demod.rate_in);
+  rtlsdr_set_center_freq(dongle.dev, dongle.freq);
 
 
   SDL_PauseAudioDevice(_audio_device, 0);
