@@ -42,10 +42,10 @@ Type this line in the text file you created:
 
 Save and exit.
 
-- Download project file **rtl-sdr.rules** and save as `/etc/udev/rules.d/10-rtl-sdr.rules`
+- Download project file **10-rtl-sdr.rules** and save as `/etc/udev/rules.d/10-rtl-sdr.rules`
 ```
 cd /etc/udev/rules.d/
-wget -O 10-rtl-sdr.rules https://raw.githubusercontent.com/rafaelferrari0/rtl_fm_player/master/rtl-sdr.rules
+wget -O 10-rtl-sdr.rules https://github.com/rafaelferrari0/rtl_fm_player/blob/151f1d891255256c2fec472930b63e194721b595/10-rtl-sdr.rules
 ```
 
 - Install required libraries
@@ -138,7 +138,7 @@ Building from source code
 ### Compiling RTL FM Player sources on Linux:
 
 > [!NOTE]
-> Tested on Debian 10 "buster", Debian 12 "bookworm" and Kubuntu 26.04
+> Tested on Debian 10, Debian 12 and Kubuntu 26.04
 > Follow installation of binary files above before compiling.
 > Compile as normal user, not root.
 
