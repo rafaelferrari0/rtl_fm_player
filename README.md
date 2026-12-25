@@ -45,7 +45,7 @@ Save and exit.
 - Download project file **10-rtl-sdr.rules** and save as `/etc/udev/rules.d/10-rtl-sdr.rules`
 ```
 cd /etc/udev/rules.d/
-wget -O 10-rtl-sdr.rules https://github.com/rafaelferrari0/rtl_fm_player/blob/151f1d891255256c2fec472930b63e194721b595/10-rtl-sdr.rules
+wget -O 10-rtl-sdr.rules https://raw.githubusercontent.com/rafaelferrari0/rtl_fm_player/151f1d891255256c2fec472930b63e194721b595/10-rtl-sdr.rules
 ```
 
 - Install required libraries
@@ -98,8 +98,10 @@ Use keyboard to control frequency, timeshift, mute and recording.
 
 You can also open Command Prompt and type parameters manually:
 ```
+Windows:
 C:\>rtl_fm_player.exe -h
 
+Linux:
 ./rtl_fm_player -h
 ```
 
