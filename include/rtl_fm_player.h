@@ -9,7 +9,7 @@
  * Copyright (C) 2013 by Elias Oenal <EliasOenal@gmail.com>
  * Copyright (C) 2015 by Miroslav Slugen <thunder.m@email.cz>
  * Copyright (C) 2015 by Albrecht Lohoefener <albrechtloh@gmx.de>
- * Copyright (C) 2020 by Rafael Ferrari <rafaelbf@hotmail.com>
+ * Copyright (C) 2026 by Rafael Ferrari <rafaelbf@hotmail.com>
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -208,6 +208,17 @@ struct controller_state
 
 float RMSShadowBuf[MAXIMUM_BUF_LENGTH << 1];
 int RMSShadowBuf_len;
+
+
+// INI file cross-platform functions proposed by Gemni
+static char* trimstr(char* str);
+void ini_read_string(const char* filename, const char* section, const char* key,
+					 const char* default_val, char* out_val, size_t max_len);
+int ini_read_int(const char* filename, const char* section, const char* key, int default_val);
+double ini_read_float(const char* filename, const char* section, const char* key, double default_val);
+int ini_read_bool(const char* filename, const char* section, const char* key, int default_val);
+int ini_write_string(const char* filename, const char* target_section, const char* target_key, const char* new_value);
+
 
 
 // multiple of these, eventually
