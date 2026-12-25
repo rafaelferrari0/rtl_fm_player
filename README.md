@@ -70,7 +70,7 @@ apt-get install libusb-1.0 libsdl2-2.0
     5. In the drop down box choose Bulk-In, Interface (Interface 0). This may also sometimes show up as something prefixed with “RTL28328U”. That choice is also valid.
     6. Make sure that WinUSB is selected as the target driver and click on Replace Driver.
 
-- https://zadig.akeo.ie/downloads/
+- https://zadig.akeo.ie/
 - Download a compiled **RTL FM Player** here: [ >> Releases << ](https://github.com/rafaelferrari0/rtl_fm_player/releases) (Win32 or Win64 versions)
 
 #### Windows XP:
@@ -164,17 +164,17 @@ Building from source code
 
 `MinGW64 manual installation. You can install to any directory name without spaces in root drive, (eg: C:\MinGW64-RTL, D:\MinGWTemp). In this example we install to C:\MinGW64`
 
-1. Download latest **mingw-w64** toolchain targeting architecture **x86_64**, **win32** threads, **seh** exception
+1. Download latest **mingw64** toolchain targeting architecture **x86_64**, **win32** threads, **seh** exception
     - https://sourceforge.net/projects/mingw-w64/files/
     - tested: [x86_64-8.1.0-release-win32-seh-rt_v6-rev0.7z](https://sourceforge.net/projects/mingw-w64/files/Toolchains%20targetting%20Win64/Personal%20Builds/mingw-builds/8.1.0/threads-win32/seh/x86_64-8.1.0-release-win32-seh-rt_v6-rev0.7z/download)
-2. Extract the **mingw-w64** toolchain 7zip file to root directory, keeping the structure:
+2. Extract the **mingw64** toolchain 7zip file to root directory, keeping the structure:
     ```
     C:\mingw64\
               \bin
               \etc
               ...
     ```
-3. Download **CMake** legacy Windows win64-x64 Zip file (not the installer)
+3. Download **CMake** legacy Windows **x86_64** Zip file (not the installer)
     - https://cmake.org/files/v3.27/
     - tested: [cmake-3.27.9-windows-x86_64.zip](https://cmake.org/files/v3.27/cmake-3.27.9-windows-x86_64.zip)
 4. Extract **CMake** Zip file inside `C:\MinGW64\CMake` directory, keeping the structure:
@@ -188,22 +188,22 @@ Building from source code
 5. Download **SDL2** Development Libraries for MinGW
     - https://github.com/libsdl-org/SDL/releases/tag/release-2.28.0
     - tested: [SDL2-devel-2.28.0-mingw.zip](https://github.com/libsdl-org/SDL/releases/download/release-2.28.0/SDL2-devel-2.28.0-mingw.zip)
-6. Extract inside **SDL2** .zip, the file `x86_64-w64-mingw32\lib\libSDL2.dll.a` to `c:\mingw32\i686-w64-mingw32\lib\`
-7. Extract inside **SDL2** .zip, the folder `x86_64-w64-mingw32\include\SDL2` to `c:\mingw32\i686-w64-mingw32\include\SDL2`
+6. Extract inside **SDL2** .zip, the file **x86_64-w64**-`mingw32\lib\libSDL2.dll.a` to `c:\mingw64\x86_64-w64-mingw32\lib\`
+7. Extract inside **SDL2** .zip, the folder **x86_64-w64**-`mingw32\include\SDL2` to `c:\mingw64\x86_64-w64-mingw32\include\SDL2`
     ```
     check the directory structure:
     C:\mingw64\x86_64-w64-mingw32\include\SDL2\
                                               \SDL.h
     ```
 > [!TIP]
-> Note the **x86_64**-w64-mingw32 in folder name.
+> Note the <ins>x86_64</ins>-w64-mingw32 in folder name.
     
 8. Download **libusb-1.0** 7zip file
     - https://sourceforge.net/projects/libusb/files/libusb-1.0/
     - tested: [libusb-1.0.30.7z](https://sourceforge.net/projects/libusb/files/libusb-1.0/libusb-1.0.30/libusb-1.0.30.7z/download)
 9. Extract **libusb-1.0** 7Zip `MinGW64\static\libusb-1.0.dll.a` to `c:\mingw64\x86_64-w64-mingw32\lib\`
 10. Extract **libusb-1.0** 7Zip `include\libusb.h` to `c:\mingw64\x86_64-w64-mingw32\include\`
-11. Extract rtl_fm_player source code to any subdirectory below `c:\mingw64\`
+11. Extract **rtl_fm_player** source code to any subdirectory below `c:\mingw64\`
 12. Enter subdirectory `c:\mingw64\[projectsourcedirectory]\build\mingw64`
 13. Run:
     - `1st-cmake.bat`
@@ -221,17 +221,17 @@ Building from source code
 
 `MinGW32 manual installation. You can install to any directory name without spaces in root drive, (eg: C:\MinGW32-RTL, D:\MinGWTemp). In this example we install to C:\MinGW32`
 
-1. Download latest **mingw-w64** toolchain targeting architecture **i686**, **win32** threads, **dwarf** exception
+1. Download latest **mingw32** toolchain targeting architecture **i686**, **win32** threads, **dwarf** exception
     - https://sourceforge.net/projects/mingw-w64/files/
     - tested: [i686-8.1.0-release-win32-dwarf-rt_v6-rev0.7z](https://sourceforge.net/projects/mingw-w64/files/Toolchains%20targetting%20Win32/Personal%20Builds/mingw-builds/8.1.0/threads-win32/dwarf/i686-8.1.0-release-win32-dwarf-rt_v6-rev0.7z/download)
-2. Extract the **mingw-w64** toolchain 7zip file to root directory, keeping the structure:
+2. Extract the **mingw32** toolchain 7zip file to root directory, keeping the structure:
     ```
     C:\mingw32\
               \bin
               \etc
               ...
     ```
-3. Download **CMake** Legacy Windows win32-x86 Zip file (not the installer)
+3. Download **CMake** Legacy Windows **i386** Zip file (not the installer)
     - https://cmake.org/files/v3.27/
     - tested: [cmake-3.27.9-windows-i386.zip](https://cmake.org/files/v3.27/cmake-3.27.9-windows-i386.zip)
 4. Extract **CMake** zip file inside `C:\MinGW32\CMake` directory, keeping the structure:
@@ -245,8 +245,8 @@ Building from source code
 5. Download **SDL2** Development Libraries for MinGW
     - https://github.com/libsdl-org/SDL/releases/tag/release-2.28.0
     - tested: [SDL2-devel-2.28.0-mingw.zip](https://github.com/libsdl-org/SDL/releases/download/release-2.28.0/SDL2-devel-2.28.0-mingw.zip)
-6. Extract inside **SDL2** .zip, the file `i686-w64-mingw32\lib\libSDL2.dll.a` to `c:\mingw32\i686-w64-mingw32\lib\`
-7. Extract inside **SDL2** .zip, the folder `i686-w64-mingw32\include\SDL2` to `c:\mingw32\i686-w64-mingw32\include\SDL2`
+6. Extract inside **SDL2** .zip, the file <ins>i686-w64</ins>-`mingw32\lib\libSDL2.dll.a` to `c:\mingw32\i686-w64-mingw32\lib\`
+7. Extract inside **SDL2** .zip, the folder <ins>i686-w64</ins>-`mingw32\include\SDL2` to `c:\mingw32\i686-w64-mingw32\include\SDL2`
     ```
     check the directory structure:
     C:\mingw32\i686-w64-mingw32\include\SDL2\
@@ -260,7 +260,7 @@ Building from source code
     - tested: [libusb-1.0.30.7z](https://sourceforge.net/projects/libusb/files/libusb-1.0/libusb-1.0.30/libusb-1.0.30.7z/download)
 9. Extract inside **libusb-1.0** 7zip, the file `\MinGW32\static\libusb-1.0.dll.a` to `c:\mingw32\i686-w64-mingw32\lib\`
 10. Extract inside **libusb-1.0** 7zip, the file `\include\libusb-1.0\libusb.h` to `c:\mingw32\i686-w64-mingw32\include\`
-11. Extract rtl_fm_player source code to any subdirectory below `c:\mingw32\`
+11. Extract **rtl_fm_player** source code to any subdirectory below `c:\mingw32\`
 12. Enter subdirectory `c:\mingw32\[projectsourcedirectory]\build\mingw32`
 13. Run:
     - `1st-cmake.bat`
